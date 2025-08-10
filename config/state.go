@@ -55,9 +55,9 @@ func DefaultState() *State {
 
 // LoadState loads the state from disk. If it cannot be done, we return the default state.
 func LoadState() *State {
-	configDir, err := GetConfigDir()
+	configDir, err := GetRepoLocalDir()
 	if err != nil {
-		log.ErrorLog.Printf("failed to get config directory: %v", err)
+		log.ErrorLog.Printf("failed to get repo-local directory: %v", err)
 		return DefaultState()
 	}
 
@@ -88,9 +88,10 @@ func LoadState() *State {
 
 // SaveState saves the state to disk
 func SaveState(state *State) error {
-	configDir, err := GetConfigDir()
+	// Use repo-local directory for state
+	configDir, err := GetRepoLocalDir()
 	if err != nil {
-		return fmt.Errorf("failed to get config directory: %w", err)
+		return fmt.Errorf("failed to get repo-local directory: %w", err)
 	}
 
 	if err := os.MkdirAll(configDir, 0755); err != nil {

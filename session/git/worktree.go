@@ -9,7 +9,8 @@ import (
 )
 
 func getWorktreeDirectory() (string, error) {
-	configDir, err := config.GetConfigDir()
+	// Use repo-local directory for worktrees
+	configDir, err := config.GetRepoLocalDir()
 	if err != nil {
 		return "", err
 	}

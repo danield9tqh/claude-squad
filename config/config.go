@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	gogit "github.com/go-git/go-git/v5"
 )
 
 const (
@@ -18,12 +20,51 @@ const (
 )
 
 // GetConfigDir returns the path to the application's configuration directory
+// This is used for global config (config.json) and daemon files
 func GetConfigDir() (string, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("failed to get config home directory: %w", err)
 	}
 	return filepath.Join(homeDir, ".claude-squad"), nil
+}
+
+// GetRepoLocalDir returns the path to the repo-local .claude-squad directory
+// This is used for state.json and worktrees
+func GetRepoLocalDir() (string, error) {
+	// Get current working directory
+	currentDir, err := os.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("failed to get current directory: %w", err)
+	}
+
+	// Find the git root directory by walking up the directory tree
+	repoRoot, err := findGitRoot(currentDir)
+	if err != nil {
+		return "", fmt.Errorf("failed to find git root: %w", err)
+	}
+
+	// Return repo-local .claude-squad directory
+	return filepath.Join(repoRoot, ".claude-squad"), nil
+}
+
+// findGitRoot finds the root directory of the git repository containing the given path
+func findGitRoot(path string) (string, error) {
+	currentPath := path
+	for {
+		_, err := gogit.PlainOpen(currentPath)
+		if err == nil {
+			// Found the repository root
+			return currentPath, nil
+		}
+
+		parent := filepath.Dir(currentPath)
+		if parent == currentPath {
+			// Reached the filesystem root without finding a repository
+			return "", fmt.Errorf("not in a git repository")
+		}
+		currentPath = parent
+	}
 }
 
 // Config represents the application configuration
